@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F14">
+<meta name="mobile-web-app-capable" content="yes">
+<title>MAR Arena</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+:root{--bg:#0B0F14;--card:#121821;--line:#2A3441;--txt:#E6EDF3;--mut:#9AA7B4;--cyan:#22D3EE;--orange:#F97316;--lime:#A3E635;--red:#DC2626}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:Inter,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+h1,h2,.num{font-family:'Space Grotesk',sans-serif;font-weight:700;margin:0}
+p{margin:0}
+button{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;cursor:pointer}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:flex;align-items:center;padding:max(20px,env(safe-area-inset-top)) max(40px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(40px,env(safe-area-inset-left));gap:40px}
+.col{flex:1 1 0;display:flex;flex-direction:column;gap:10px;min-width:0}
+.center{align-items:center;text-align:center}
+.btn{height:50px;border-radius:14px;border:0;background:var(--cyan);color:var(--bg)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--txt)}
+.btn:disabled{opacity:.4}
+.link{background:none;border:0;color:var(--cyan);font-family:Inter,sans-serif;font-weight:400;font-size:14px;text-decoration:underline;padding:8px}
+input{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);padding:0 16px;font-size:16px;font-family:Inter,sans-serif;width:100%}
+label,.lbl{font-size:13px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pl{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px;min-height:52px}
+.av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--bg);flex:none}
+.rule{background:var(--card);border-radius:12px;padding:10px;text-align:center}
+.rule .num{font-size:18px}
+.rule span{font-size:12px;color:var(--mut)}
+.status{font-size:12px;color:var(--mut);text-align:center}
+#code{font-size:52px;letter-spacing:8px;color:var(--cyan)}
+#qr{background:#fff;padding:6px;border-radius:8px;width:96px;height:96px}
+#qr img{width:100%;height:100%;display:block;image-rendering:pixelated}
+/* juego */
+#juego{padding:0;display:block;background:#000;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hud-top{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));top:12px;display:flex;align-items:center;gap:16px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;transition:width .2s}
+.hp{width:28%;max-width:200px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.score{flex:1;display:flex;justify-content:center;gap:18px;font-size:20px}
+.round{border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.6);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#pausa{width:44px;height:44px;border-width:1.5px;font-size:14px;flex:none}
+#left{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:20px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#reload{width:80px;height:80px;font-size:13px;font-family:Inter,sans-serif;font-weight:600}
+#fire{position:absolute;right:max(28px,env(safe-area-inset-right));bottom:26px;width:116px;height:116px;border:3px solid rgba(249,115,22,.95);background:rgba(249,115,22,.18);font-size:15px}
+#fire:active,#fire.on{background:rgba(249,115,22,.45)}
+#flash{position:absolute;inset:0;pointer-events:none;border:18px solid rgba(220,38,38,.85);background:rgba(220,38,38,.25);opacity:0;transition:opacity .35s}
+#down{position:absolute;inset:0;background:rgba(122,46,46,.88);border:18px solid rgba(220,38,38,.85);display:flex;align-items:center;justify-content:center;gap:48px}
+#cd{width:140px;height:140px;border-radius:50%;border:4px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(11,15,20,.4)}
+#cd .num{font-size:52px}
+#msg{position:absolute;left:160px;right:160px;bottom:28px;text-align:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;pointer-events:none}
+#pauseMenu{position:absolute;inset:0;background:rgba(11,15,20,.85);display:flex;align-items:center;justify-content:center;gap:12px;flex-direction:column}
+#pauseMenu .btn{width:240px}
+/* final */
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.stat:last-child{border-bottom:0}
+.stat b{text-align:center}
+#rotar{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px}
+@media (orientation:portrait){#rotar{display:flex}}
+#ayuda{position:fixed;inset:0;background:rgba(11,15,20,.96);z-index:40;padding:24px 48px;overflow:auto}
+#ayuda li{margin:6px 0;line-height:1.45;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- 1 · INICIO -->
+<section id="inicio" class="screen">
+  <div class="col center">
+    <svg width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="none" stroke="#22D3EE" stroke-width="3"/><circle cx="60" cy="60" r="8" fill="#F97316"/><path d="M60 4v26M60 90v26M4 60h26M90 60h26" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"/></svg>
+    <h1 style="font-size:40px;letter-spacing:-1px">MAR Arena</h1>
+    <p style="font-size:14px;color:var(--mut);line-height:1.5">Duelos en realidad aumentada.<br>Solo el celular, en cualquier plaza.</p>
+    <p style="font-size:12px;color:#7D8A97;margin-top:4px">un juego de MAR Technologies</p>
+  </div>
+  <div class="col">
+    <label for="apodo">Tu apodo</label>
+    <input id="apodo" maxlength="14" autocomplete="off" placeholder="Ej: Joel">
+    <div id="joinRow" class="hidden" style="display:flex;gap:8px">
+      <input id="joinCode" maxlength="4" autocomplete="off" placeholder="Código" style="text-transform:uppercase;letter-spacing:4px">
+      <button class="btn" id="btnEntrar" style="width:120px;flex:none">Entrar</button>
+    </div>
+    <button class="btn" id="btnCrear">Crear sala</button>
+    <button class="btn ghost" id="btnUnirme">Unirme con código</button>
+    <div style="display:flex;justify-content:center;gap:8px">
+      <button class="link" id="btnAyuda">Cómo se juega</button>
+      <button class="link" id="btnSolo">Probar solo</button>
+    </div>
+    <p class="status" id="iniStatus"></p>
+  </div>
+</section>
+
+<!-- 2 · SALA -->
+<section id="sala" class="screen hidden" style="gap:28px;align-items:stretch">
+  <div class="col">
+    <h2 style="font-size:24px">Sala de duelo</h2>
+    <div class="card" style="flex:1;display:flex;align-items:center;justify-content:center;gap:20px">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+        <p class="lbl" id="codeLbl">Pasale este código a tu rival</p>
+        <p class="num" id="code">····</p>
+        <p class="lbl" id="codeLbl2">o que escanee el QR con su cámara</p>
+      </div>
+      <div id="qr"></div>
+    </div>
+  </div>
+  <div class="col">
+    <p class="lbl" id="plLbl">Jugadores (1 de 2)</p>
+    <div class="grid2">
+      <div class="pl"><div class="av" style="background:var(--cyan)" id="avMe">J</div><span style="font-weight:600;flex:1" id="nmMe">Vos</span><span style="font-size:12px;color:var(--lime)">Listo</span></div>
+      <div class="pl"><div class="av" style="background:var(--orange)" id="avRiv">?</div><span style="font-weight:600;flex:1" id="nmRiv">Esperando…</span><span style="font-size:12px;color:var(--lime)" id="okRiv"></span></div>
+    </div>
+    <p class="lbl" style="margin-top:4px">Reglas de la partida</p>
+    <div class="grid3">
+      <div class="rule"><div class="num">3 min</div><span>Tiempo</span></div>
+      <div class="rule"><div class="num">100</div><span>Vida</span></div>
+      <div class="rule"><div class="num">5</div><span>Bajas</span></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)"><input type="checkbox" id="grabar" checked style="width:20px;height:20px">Grabar la partida para subir a redes</label>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
+      <p class="status" id="salaStatus">Preparando cámara…</p>
+      <button class="btn" id="btnEmpezar" disabled>Empezar duelo</button>
+      <div style="display:flex;justify-content:center;gap:12px"><button class="link hidden" id="btnReintentar" style="padding:2px">Reintentar</button><button class="link" id="btnSalir" style="padding:2px">Salir</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3/4 · JUEGO -->
+<section id="juego" class="screen hidden">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id="flash"></div>
+  <div class="hud-top">
+    <div class="hp"><span id="hpMeTxt">Vos · 100</span><div class="bar"><i id="hpMe" style="width:100%;background:var(--cyan)"></i></div></div>
+    <div class="score num"><span id="score">0 : 0</span><span id="timer" style="opacity:.85">03:00</span></div>
+    <div class="hp" style="text-align:right"><span id="hpRivTxt">Rival · 100</span><div class="bar"><i id="hpRiv" style="width:100%;background:var(--orange);margin-left:auto"></i></div></div>
+    <button class="round" id="pausa" aria-label="Pausa">II</button>
+  </div>
+  <p id="msg"></p>
+  <div id="left">
+    <div><div style="font-size:11px;opacity:.85">Energía</div><div class="num" style="font-size:24px" id="ammo">12 / 12</div></div>
+    <button class="round" id="reload">Recargar</button>
+  </div>
+  <button class="round num" id="fire" aria-label="Disparar">DISPARAR</button>
+  <div id="down" class="hidden">
+    <div style="display:flex;flex-direction:column;gap:10px;max-width:360px">
+      <h2 style="font-size:40px">¡Te bajaron!</h2>
+      <p style="font-size:15px;line-height:1.5"><span id="downBy">Tu rival</span> te dio el último impacto.</p>
+      <p style="font-size:14px;color:#FDE2E2;line-height:1.5">Mientras tanto no podés disparar.<br>Aprovechá para cubrirte.</p>
+    </div>
+    <div id="cd"><span class="num" id="cdNum">5</span><span style="font-size:12px">volvés en</span></div>
+  </div>
+  <div id="pauseMenu" class="hidden">
+    <p class="num" style="font-size:24px">Pausa</p>
+    <p class="lbl">La partida sigue corriendo para tu rival</p>
+    <button class="btn" id="btnSeguir">Seguir jugando</button>
+    <button class="btn ghost" id="btnAbandonar">Terminar partida</button>
+  </div>
+</section>
+
+<!-- 5 · FINAL -->
+<section id="final" class="screen hidden">
+  <div class="col center">
+    <p style="font-size:14px;color:var(--mut)">Fin del duelo</p>
+    <h1 style="font-size:42px;color:var(--cyan)" id="resTit">¡Ganaste!</h1>
+    <p class="num" style="font-size:56px" id="resScore">0 : 0</p>
+    <p class="lbl" id="recInfo"></p>
+  </div>
+  <div class="col">
+    <div class="card" style="padding:2px 16px">
+      <div class="stat" style="font-size:12px;color:var(--mut)"><span></span><b style="font-weight:400" id="stN1">Vos</b><b style="font-weight:400" id="stN2">Rival</b></div>
+      <div class="stat"><span style="color:var(--mut)">Bajas</span><b id="s1k">0</b><b id="s2k">0</b></div>
+      <div class="stat"><span style="color:var(--mut)">Disparos</span><b id="s1s">0</b><b id="s2s">–</b></div>
+      <div class="stat"><span style="color:var(--mut)">Puntería</span><b id="s1p">0%</b><b id="s2p">–</b></div>
+    </div>
+    <div class="grid2">
+      <button class="btn" id="btnRevancha">Revancha</button>
+      <button class="btn ghost" id="btnCompartir" disabled>Compartir video</button>
+    </div>
+    <button class="link" id="btnInicio" style="align-self:center">Volver al inicio</button>
+  </div>
+</section>
+
+<div id="rotar">
+  <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.6" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 12a9 9 0 0 1 9-9M3 12l-1.5-2M3 12l2-1.5"/></svg>
+  <p class="num" style="font-size:22px">Girá el celular</p>
+  <p class="lbl">MAR Arena se juega con el celular de costado</p>
+</div>
+
+<div id="ayuda" class="hidden">
+  <h2 style="font-size:24px;margin-bottom:8px">Cómo se juega</h2>
+  <ol style="padding-left:20px;margin:0">
+    <li>Uno toca <b>Crear sala</b> y le pasa el código (o el QR) al otro, que toca <b>Unirme con código</b>.</li>
+    <li>Sepárense unos 10 pasos y toquen <b>Empezar duelo</b>. Jueguen con el celular de costado, agarrado con las dos manos.</li>
+    <li>Apuntá con la mira del centro. Cuando tu rival aparece en la mira se marca en naranja: ahí tocá <b>Disparar</b>. Cada impacto saca 25 de vida.</li>
+    <li>Tenés 12 disparos de energía. Cuando se acaban, tocá <b>Recargar</b>.</li>
+    <li>Si te bajan, esperás 5 segundos y volvés con la vida llena. Gana el primero en llegar a 5 bajas, o el que tenga más cuando se termine el tiempo.</li>
+    <li>Jueguen en lugares abiertos, sin gente alrededor y mirando dónde pisan.</li>
+  </ol>
+  <button class="btn" id="btnCerrarAyuda" style="margin-top:14px;width:200px">Entendido</button>
+</div>
+
+<script type="module">
+// ===== Configuración =====
+const PARAMS = new URLSearchParams(location.search);
+const RULES = { dur: 180, maxKills: 5, dmg: 25, ammo: 12, respawn: 5, reloadMs: 1500, fireMs: 220 };
+const PREFIX = 'mar-arena/v1/sala/';
+const VISION_URL = PARAMS.get('vision') || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL_URL = PARAMS.get('model') || 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+
+const $ = (id) => document.getElementById(id);
+const S = {
+  name: '', rival: 'Rival', isHost: false, solo: false, peer: null, conn: null, code: '',
+  hp: 100, rhp: 100, kills: 0, deaths: 0, shots: 0, hits: 0, ammo: RULES.ammo,
+  reloading: false, down: false, running: false, endAt: 0, lastShot: 0, rivalStats: null,
+  rivalReady: false, rivalGear: false, camReady: false, target: null, persons: [], recBlob: null, ended: false
+};
+
+// ===== Pantallas =====
+function show(id) { for (const s of ['inicio', 'sala', 'juego', 'final']) $(s).classList.toggle('hidden', s !== id); }
+async function goFullscreenLandscape() {
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+  try { await screen.orientation.lock('landscape'); } catch (e) {}
+}
+let wakeLock = null;
+async function keepAwake() { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+
+// ===== Sonido =====
+let AC = null;
+function ac() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+function tone(type, f1, f2, dur, vol = 0.25) {
+  try {
+    const a = ac(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(a.destination); if (recDest) g.connect(recDest);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+const sfx = {
+  shot: () => tone('square', 1100, 140, 0.13, 0.18),
+  hit: () => { tone('sine', 1500, 1500, 0.06, 0.2); setTimeout(() => tone('sine', 2000, 2000, 0.06, 0.2), 60); },
+  hurt: () => tone('sawtooth', 220, 60, 0.3, 0.3),
+  empty: () => tone('square', 200, 180, 0.05, 0.12),
+  reload: () => { tone('triangle', 300, 600, 0.2, 0.15); setTimeout(() => tone('triangle', 600, 900, 0.15, 0.15), 1300); },
+  down: () => { tone('sawtooth', 400, 50, 0.9, 0.3); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.2, 0.2), i * 140)),
+  lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.3, 0.2), i * 200)),
+};
+const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+// ===== Cámara y detector de personas =====
+const video = $('video');
+let detector = null, detectorErr = '';
+let camErr = '';
+async function startCamera() {
+  if (S.camReady) return true;
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camErr = 'El celular no deja usar la cámara si el juego se abre como archivo. Hay que abrirlo desde su página web (https).'; return false;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    video.srcObject = stream; await video.play().catch(() => {});
+    S.camReady = true; return true;
+  } catch (e) {
+    console.warn(e);
+    camErr = (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) ? 'Se negó el permiso de cámara. Tocá el candado de la barra de direcciones, permití la cámara y tocá Reintentar.' : (e && e.name === 'NotReadableError') ? 'Otra app está usando la cámara. Cerrala y tocá Reintentar.' : 'No se pudo abrir la cámara. Tocá Reintentar.';
+    return false;
+  }
+}
+async function loadDetector() {
+  if (detector) return true;
+  try {
+    const v = await import(VISION_URL + '/vision_bundle.mjs');
+    const files = await v.FilesetResolver.forVisionTasks(VISION_URL + '/wasm');
+    const opts = (delegate) => ({ baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: 'VIDEO', scoreThreshold: 0.35, maxResults: 4, categoryAllowlist: ['person'] });
+    try { detector = await v.ObjectDetector.createFromOptions(files, opts('GPU')); }
+    catch (e) { detector = await v.ObjectDetector.createFromOptions(files, opts('CPU')); }
+    return true;
+  } catch (e) { console.warn('detector', e); detectorErr = 'No se pudo cargar el detector de personas'; return false; }
+}
+let lastDet = 0;
+function detect(now) {
+  if (!detector || video.readyState < 2 || now - lastDet < 70) return;
+  lastDet = now;
+  try {
+    const r = detector.detectForVideo(video, now);
+    S.persons = (r.detections || []).map((d) => d.boundingBox);
+  } catch (e) {}
+}
+
+// ===== Coordenadas (video con object-fit: cover) =====
+function coverMap() {
+  const W = innerWidth, H = innerHeight, vw = video.videoWidth || W, vh = video.videoHeight || H;
+  const s = Math.max(W / vw, H / vh);
+  return { s, ox: (W - vw * s) / 2, oy: (H - vh * s) / 2, W, H };
+}
+function findTarget() {
+  const m = coverMap();
+  const cx = (m.W / 2 - m.ox) / m.s, cy = (m.H / 2 - m.oy) / m.s;
+  let best = null;
+  for (const b of S.persons) {
+    const px = b.width * 0.06, py = b.height * 0.03;
+    if (cx >= b.originX - px && cx <= b.originX + b.width + px && cy >= b.originY - py && cy <= b.originY + b.height + py) {
+      if (!best || b.width * b.height > best.width * best.height) best = b;
+    }
+  }
+  S.target = best;
+}
+
+// ===== Dibujo (pantalla y grabación) =====
+const ov = $('ov'), octx = ov.getContext('2d');
+let hitMarkUntil = 0, muzzleUntil = 0, hurtUntil = 0;
+function drawOverlay(ctx, W, H, m, forRec) {
+  const k = W / m.W; // escala de pantalla a lienzo
+  for (const b of S.persons) {
+    const x = (b.originX * m.s + m.ox) * k, y = (b.originY * m.s + m.oy) * k, w = b.width * m.s * k, h = b.height * m.s * k;
+    const isT = b === S.target;
+    ctx.strokeStyle = isT ? '#F97316' : 'rgba(255,255,255,.5)'; ctx.lineWidth = (isT ? 3 : 1.5) * k;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10 * k) : ctx.rect(x, y, w, h); ctx.stroke();
+    if (isT) {
+      const label = (S.solo ? 'BLANCO' : S.rival.toUpperCase()) + ' · EN LA MIRA';
+      ctx.font = `700 ${12 * k}px Inter, sans-serif`; const tw = ctx.measureText(label).width;
+      const ly = Math.max(y - 22 * k, 62 * k);
+      ctx.fillStyle = '#F97316'; ctx.fillRect(x, ly, tw + 14 * k, 19 * k);
+      ctx.fillStyle = '#0B0F14'; ctx.fillText(label, x + 7 * k, ly + 14 * k);
+    }
+  }
+  // mira
+  const cx = W / 2, cy = H / 2, r = 24 * k, col = S.target ? '#F97316' : '#FFFFFF';
+  ctx.strokeStyle = col; ctx.lineWidth = 3 * k; ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4 * k;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy - r - 12 * k); ctx.lineTo(cx, cy - r + 6 * k); ctx.moveTo(cx, cy + r - 6 * k); ctx.lineTo(cx, cy + r + 12 * k);
+  ctx.moveTo(cx - r - 12 * k, cy); ctx.lineTo(cx - r + 6 * k, cy); ctx.moveTo(cx + r - 6 * k, cy); ctx.lineTo(cx + r + 12 * k, cy); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx, cy, 3.5 * k, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  const now = performance.now();
+  if (now < hitMarkUntil) { // marca de impacto
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3 * k; const a = 10 * k, d = 34 * k;
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(cx + sx * d, cy + sy * d); ctx.lineTo(cx + sx * (d + a), cy + sy * (d + a)); }
+    ctx.stroke();
+  }
+  if (now < muzzleUntil) { ctx.fillStyle = 'rgba(249,115,22,.35)'; ctx.beginPath(); ctx.arc(cx, cy, 14 * k, 0, Math.PI * 2); ctx.fill(); }
+  if (forRec) {
+    if (now < hurtUntil || S.down) { ctx.fillStyle = 'rgba(220,38,38,.3)'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(220,38,38,.85)'; ctx.lineWidth = 18 * k; ctx.strokeRect(0, 0, W, H); }
+    ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 4 * k;
+    ctx.font = `700 ${22 * k}px 'Space Grotesk', sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(`${S.name} ${S.kills} : ${S.deaths} ${S.solo ? 'Blanco' : S.rival}   ${$('timer').textContent}`, W / 2, 34 * k);
+    ctx.font = `600 ${14 * k}px Inter, sans-serif`; ctx.textAlign = 'right'; ctx.fillText('MAR Arena · MAR Technologies', W - 16 * k, H - 14 * k);
+    ctx.textAlign = 'left'; ctx.shadowBlur = 0;
+  }
+}
+
+// ===== Grabación =====
+let recCanvas = null, recCtx = null, recorder = null, recChunks = [], recDest = null;
+function startRecording() {
+  S.recBlob = null;
+  if (!$('grabar').checked || !window.MediaRecorder) return;
+  try {
+    recCanvas = document.createElement('canvas'); recCanvas.width = 1280; recCanvas.height = 720; recCtx = recCanvas.getContext('2d');
+    const stream = recCanvas.captureStream(30);
+    try { recDest = ac().createMediaStreamDestination(); recDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); } catch (e) { recDest = null; }
+    const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 3_000_000 } : undefined);
+    recChunks = [];
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+    recorder.onstop = () => { S.recBlob = new Blob(recChunks, { type: recorder.mimeType || 'video/webm' }); updateRecInfo(); };
+    recorder.start(1000);
+  } catch (e) { console.warn('rec', e); recorder = null; }
+}
+function stopRecording() { try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) {} recDest = null; }
+function drawRec() {
+  if (!recorder || recorder.state !== 'recording') return;
+  const W = recCanvas.width, H = recCanvas.height, m = coverMap();
+  // mismo encuadre que la pantalla, escalado al lienzo
+  const scr = W / m.W, hh = m.H * scr, yoff = (H - hh) / 2;
+  recCtx.fillStyle = '#000'; recCtx.fillRect(0, 0, W, H);
+  recCtx.save(); recCtx.translate(0, yoff);
+  if (video.videoWidth) recCtx.drawImage(video, m.ox * scr, m.oy * scr, video.videoWidth * m.s * scr, video.videoHeight * m.s * scr);
+  drawOverlay(recCtx, W, hh, m, true);
+  recCtx.restore();
+}
+function updateRecInfo() {
+  const ok = !!(S.recBlob && S.recBlob.size > 1000);
+  $('btnCompartir').disabled = !ok;
+  $('recInfo').textContent = ok ? 'Partida grabada para subir a redes' : ($('grabar').checked ? 'Preparando el video…' : '');
+}
+
+// ===== Conexión entre celulares =====
+function newCode() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 4; i++) c += a[Math.floor(Math.random() * a.length)]; return c; }
+// Los mensajes viajan por un servidor intermedio (MQTT por internet), así funciona con datos móviles de cualquier compañía.
+const BROKERS = PARAMS.get('broker') ? [PARAMS.get('broker')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+const MY_ID = Math.random().toString(36).slice(2, 10);
+let net = null, rivalId = null, lastSeen = 0, hbTimer = null, roomFull = false;
+function connectBroker(url) {
+  return new Promise((res, rej) => {
+    const c = mqtt.connect(url, { clientId: 'mararena-' + MY_ID + '-' + Math.random().toString(36).slice(2, 6), clean: true, connectTimeout: 7000, reconnectPeriod: 2000, keepalive: 20 });
+    const to = setTimeout(() => { c.end(true); rej(new Error('timeout')); }, 8000);
+    c.once('connect', () => { clearTimeout(to); res(c); });
+    c.once('error', (e) => { clearTimeout(to); c.end(true); rej(e); });
+  });
+}
+async function openRoom(code, urls) {
+  for (const url of urls) {
+    try {
+      const c = await connectBroker(url), topic = PREFIX + code;
+      await new Promise((r, j) => c.subscribe(topic, { qos: 1 }, (e) => (e ? j(e) : r())));
+      c.on('message', (t, buf) => {
+        let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; }
+        if (!d || d.from === MY_ID || (d.to && d.to !== MY_ID)) return;
+        handleNet(d);
+      });
+      net = { client: c, topic, url }; return true;
+    } catch (e) { console.warn('servidor', url, e); }
+  }
+  return false;
+}
+function rawSend(o) { try { if (net) net.client.publish(net.topic, JSON.stringify({ ...o, from: MY_ID }), { qos: 1 }); } catch (e) {} }
+function send(o) { if (rivalId) rawSend({ ...o, to: rivalId }); }
+function handleNet(d) {
+  if (d.t === 'join') {
+    if (!S.isHost || S.solo) return;
+    if (rivalId && rivalId !== d.from) { rawSend({ t: 'full', to: d.from }); return; }
+    const isNew = rivalId !== d.from;
+    rivalId = d.from; lastSeen = Date.now();
+    rawSend({ t: 'hello', name: S.name, to: rivalId });
+    if (isNew || !S.rivalReady) { onData({ t: 'hello', name: d.name }); startHeartbeat(); }
+    return;
+  }
+  if (d.t === 'full') { roomFull = true; return; }
+  if (!rivalId && d.t === 'hello' && !S.isHost) { rivalId = d.from; startHeartbeat(); }
+  if (!rivalId || d.from !== rivalId) return;
+  lastSeen = Date.now();
+  if (d.t === 'ping') return;
+  if (d.t === 'bye') { onRivalGone(); if (S.isHost) rivalId = null; return; }
+  onData(d);
+}
+function startHeartbeat() {
+  clearInterval(hbTimer); lastSeen = Date.now();
+  hbTimer = setInterval(() => {
+    send({ t: 'ping' });
+    if (rivalId && Date.now() - lastSeen > 12000) { onRivalGone(); if (S.isHost) rivalId = null; }
+  }, 2000);
+}
+function closeNet() {
+  clearInterval(hbTimer);
+  send({ t: 'bye' });
+  const c = net && net.client; setTimeout(() => { try { c && c.end(false); } catch (e) {} }, 300);
+  net = null; rivalId = null;
+}
+function onRivalGone() {
+  if (!S.rivalReady && !S.running) return;
+  S.rivalReady = false; S.rivalGear = false;
+  if (S.running) { setMsg('Se cortó la conexión con tu rival', 4000); endGame('desconexion'); }
+  else if (!$('sala').classList.contains('hidden')) { $('nmRiv').textContent = 'Esperando…'; $('avRiv').textContent = '?'; $('okRiv').textContent = ''; $('plLbl').textContent = 'Jugadores (1 de 2)'; $('salaStatus').textContent = S.isHost ? 'Tu rival se fue. Esperando…' : 'Se cortó la conexión con la sala'; refreshStart(); }
+}
+function onData(d) {
+  if (!d || !d.t) return;
+  switch (d.t) {
+    case 'hello':
+      S.rival = (d.name || 'Rival').slice(0, 14); S.rivalReady = true;
+      $('nmRiv').textContent = S.rival; $('avRiv').textContent = S.rival[0].toUpperCase(); $('okRiv').textContent = S.rivalGear ? 'Listo' : 'Preparando…';
+      if (S.camReady && detector) send({ t: 'gear' });
+      $('plLbl').textContent = 'Jugadores (2 de 2)'; refreshStart(); break;
+    case 'gear': S.rivalGear = true; $('okRiv').textContent = 'Listo'; refreshStart(); break;
+    case 'start': startGame(d.dur); break;
+    case 'hit': takeHit(d.dmg || RULES.dmg); break;
+    case 'hp': S.rhp = d.hp; renderHud(); break;
+    case 'down': S.kills++; S.rhp = 0; renderHud(); setMsg('¡Bajaste a ' + S.rival + '!', 1800); sfx.win(); vib([60, 40, 60]);
+      if (S.kills >= RULES.maxKills) { send({ t: 'end' }); endGame(); } break;
+    case 'end': endGame(); break;
+    case 'stats': S.rivalStats = d; fillFinal(); break;
+    case 'rematch': if (S.isHost) { show('sala'); refreshStart(); } else { show('sala'); } break;
+  }
+}
+async function crearSala() {
+  if (!readName()) return;
+  await goFullscreenLandscape(); ac();
+  S.isHost = true; S.solo = false; S.rivalReady = false; S.rivalGear = false; rivalId = null;
+  $('iniStatus').textContent = 'Creando sala…';
+  S.code = newCode();
+  if (!(await openRoom(S.code, BROKERS))) { $('iniStatus').textContent = 'No se pudo crear la sala. Revisá la conexión a internet.'; return; }
+  $('iniStatus').textContent = '';
+  openSala();
+}
+async function unirme(code) {
+  if (!readName()) return;
+  code = (code || '').trim().toUpperCase();
+  if (code.length !== 4) { $('iniStatus').textContent = 'El código tiene 4 letras o números.'; return; }
+  await goFullscreenLandscape(); ac();
+  S.isHost = false; S.solo = false; S.code = code; S.rivalReady = false; S.rivalGear = false; rivalId = null; roomFull = false;
+  let anyNet = false;
+  for (let i = 0; i < BROKERS.length; i++) {
+    $('iniStatus').textContent = 'Buscando la sala ' + code + '…';
+    if (!(await openRoom(code, [BROKERS[i]]))) continue;
+    anyNet = true;
+    for (let k = 0; k < 6 && !rivalId && !roomFull; k++) { rawSend({ t: 'join', name: S.name }); await new Promise((r) => setTimeout(r, 1000)); }
+    if (rivalId) { $('iniStatus').textContent = ''; openSala(); return; }
+    closeNet();
+    if (roomFull) { $('iniStatus').textContent = 'La sala ' + code + ' ya tiene 2 jugadores.'; return; }
+  }
+  $('iniStatus').textContent = anyNet ? 'No se encontró la sala ' + code + '. Revisá el código y que el otro celular siga en la sala.' : 'No se pudo conectar. Revisá la conexión a internet.';
+}
+function openSala() {
+  show('sala');
+  $('nmMe').textContent = S.name; $('avMe').textContent = S.name[0].toUpperCase();
+  $('code').textContent = S.code;
+  const isG = !S.isHost;
+  $('codeLbl').textContent = isG ? 'Estás en la sala' : 'Pasale este código a tu rival';
+  $('codeLbl2').textContent = isG ? 'Esperando que el creador empiece' : 'o que escanee el QR con su cámara';
+  $('qr').classList.toggle('hidden', isG);
+  if (!isG && window.qrcode) {
+    try { const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname + '?sala=' + S.code); q.make(); $('qr').innerHTML = q.createImgTag(4, 0); } catch (e) {}
+  }
+  $('btnEmpezar').classList.toggle('hidden', isG);
+  prepGear();
+}
+async function prepGear() {
+  $('salaStatus').textContent = 'Pidiendo permiso para la cámara…';
+  const cam = await startCamera();
+  if (!cam) { $('salaStatus').textContent = camErr; $('btnReintentar').classList.remove('hidden'); refreshStart(); return; }
+  $('btnReintentar').classList.add('hidden');
+  $('salaStatus').textContent = 'Cargando el detector de personas…';
+  const ok = await loadDetector();
+  if (ok) send({ t: 'gear' });
+  $('salaStatus').textContent = ok ? (S.isHost ? (S.rivalReady ? 'Todo listo' : 'Esperando a tu rival…') : 'Todo listo. Esperando que empiece el creador…') : detectorErr + '. Revisá la conexión y volvé a entrar.';
+  refreshStart();
+}
+function refreshStart() {
+  const ready = S.camReady && !!detector && (S.solo || (S.rivalReady && S.rivalGear));
+  $('btnEmpezar').disabled = !ready;
+  if (S.isHost && S.camReady && detector && !S.solo) $('salaStatus').textContent = !S.rivalReady ? 'Esperando a tu rival…' : S.rivalGear ? 'Todo listo' : 'Tu rival está preparando la cámara…';
+}
+
+// ===== Partida =====
+function readName() {
+  const n = $('apodo').value.trim();
+  if (!n) { $('iniStatus').textContent = 'Poné tu apodo para jugar.'; $('apodo').focus(); return false; }
+  S.name = n.slice(0, 14); try { localStorage.setItem('mararena-name', S.name); } catch (e) {}
+  return true;
+}
+function resetStats() {
+  Object.assign(S, { hp: 100, rhp: 100, kills: 0, deaths: 0, shots: 0, hits: 0, ammo: RULES.ammo, reloading: false, down: false, rivalStats: null, ended: false });
+}
+function startGame(dur) {
+  resetStats();
+  S.running = true; S.endAt = performance.now() + (dur || RULES.dur) * 1000;
+  show('juego'); keepAwake(); resizeOv(); video.play().catch(() => {});
+  $('down').classList.add('hidden'); $('pauseMenu').classList.add('hidden');
+  $('hpRivTxt').dataset.n = S.solo ? 'Blanco' : S.rival;
+  renderHud(); setMsg('¡A jugar!', 1200);
+  startRecording();
+}
+function setMsg(t, ms) { $('msg').textContent = t; clearTimeout(setMsg._t); if (ms) setMsg._t = setTimeout(() => ($('msg').textContent = ''), ms); }
+function renderHud() {
+  $('hpMe').style.width = Math.max(0, S.hp) + '%'; $('hpMeTxt').textContent = 'Vos · ' + Math.max(0, S.hp);
+  $('hpRiv').style.width = Math.max(0, S.rhp) + '%'; $('hpRivTxt').textContent = ($('hpRivTxt').dataset.n || 'Rival') + ' · ' + Math.max(0, S.rhp);
+  $('score').textContent = S.kills + ' : ' + S.deaths;
+  $('ammo').textContent = S.reloading ? 'Cargando…' : S.ammo + ' / ' + RULES.ammo;
+}
+function fire(e) {
+  if (e) e.preventDefault();
+  if (!S.running || S.down || S.ended) return;
+  const now = performance.now();
+  if (now - S.lastShot < RULES.fireMs) return;
+  if (S.reloading) return;
+  if (S.ammo <= 0) { sfx.empty(); setMsg('Sin energía: recargá', 1000); reload(); return; }
+  S.lastShot = now; S.ammo--; S.shots++; muzzleUntil = now + 80; sfx.shot(); vib(15);
+  findTarget();
+  if (S.target) {
+    S.hits++; hitMarkUntil = now + 220; setTimeout(sfx.hit, 40);
+    if (S.solo) {
+      S.rhp -= RULES.dmg;
+      if (S.rhp <= 0) { S.kills++; S.rhp = 100; setMsg('¡Blanco abatido!', 1500); if (S.kills >= RULES.maxKills) endGame(); }
+    } else { S.rhp = Math.max(0, S.rhp - RULES.dmg); send({ t: 'hit', dmg: RULES.dmg }); }
+  }
+  if (S.ammo === 0) setTimeout(reload, 250);
+  renderHud();
+}
+function reload() {
+  if (S.reloading || S.ammo === RULES.ammo || !S.running) return;
+  S.reloading = true; sfx.reload(); renderHud();
+  setTimeout(() => { S.reloading = false; S.ammo = RULES.ammo; renderHud(); }, RULES.reloadMs);
+}
+function takeHit(dmg) {
+  if (!S.running || S.down) return;
+  S.hp -= dmg; hurtUntil = performance.now() + 350;
+  const f = $('flash'); f.style.opacity = 1; setTimeout(() => (f.style.opacity = 0), 250);
+  sfx.hurt(); vib(120);
+  send({ t: 'hp', hp: Math.max(0, S.hp) });
+  if (S.hp <= 0) {
+    S.down = true; S.deaths++; sfx.down(); vib([300, 100, 300]);
+    send({ t: 'down' });
+    $('downBy').textContent = S.rival; $('down').classList.remove('hidden');
+    let n = RULES.respawn; $('cdNum').textContent = n;
+    const iv = setInterval(() => {
+      n--; $('cdNum').textContent = n;
+      if (n <= 0 || !S.running) {
+        clearInterval(iv); $('down').classList.add('hidden');
+        if (S.running) { S.down = false; S.hp = 100; S.ammo = RULES.ammo; send({ t: 'hp', hp: 100 }); renderHud(); }
+      }
+    }, 1000);
+  }
+  renderHud();
+}
+function endGame(reason) {
+  if (S.ended) return;
+  S.ended = true; S.running = false; S.down = false;
+  stopRecording();
+  try { wakeLock && wakeLock.release(); } catch (e) {}
+  send({ t: 'stats', kills: S.kills, shots: S.shots, hits: S.hits });
+  const win = S.kills > S.deaths, tie = S.kills === S.deaths;
+  (win ? sfx.win : sfx.lose)();
+  $('resTit').textContent = reason === 'desconexion' ? 'Partida cortada' : win ? '¡Ganaste!' : tie ? 'Empate' : 'Perdiste';
+  $('resTit').style.color = win ? 'var(--cyan)' : tie ? 'var(--txt)' : 'var(--orange)';
+  $('resScore').textContent = S.kills + ' : ' + S.deaths;
+  $('btnRevancha').disabled = !S.solo && !rivalId;
+  fillFinal(); updateRecInfo();
+  setTimeout(() => show('final'), 600);
+}
+function fillFinal() {
+  $('stN1').textContent = S.name; $('stN2').textContent = S.solo ? 'Blanco' : S.rival;
+  $('s1k').textContent = S.kills; $('s1s').textContent = S.shots;
+  $('s1p').textContent = S.shots ? Math.round((S.hits / S.shots) * 100) + '%' : '0%';
+  const r = S.rivalStats;
+  $('s2k').textContent = S.deaths;
+  $('s2s').textContent = r ? r.shots : '–';
+  $('s2p').textContent = r ? (r.shots ? Math.round((r.hits / r.shots) * 100) : 0) + '%' : '–';
+}
+
+// ===== Bucle =====
+function resizeOv() { const d = Math.min(devicePixelRatio || 1, 2); ov.width = innerWidth * d; ov.height = innerHeight * d; }
+addEventListener('resize', resizeOv);
+function loop(now) {
+  requestAnimationFrame(loop);
+  if ($('juego').classList.contains('hidden')) return;
+  detect(now); findTarget();
+  const m = coverMap(), d = ov.width / m.W;
+  octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ov.width, ov.height);
+  drawOverlay(octx, ov.width, ov.height, m, false);
+  if (S.running) {
+    const left = Math.max(0, S.endAt - now), s = Math.ceil(left / 1000);
+    $('timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    if (left <= 0) { send({ t: 'end' }); endGame(); }
+  }
+  drawRec();
+}
+requestAnimationFrame(loop);
+
+// ===== Botones =====
+const tap = (el, fn) => el.addEventListener('pointerdown', fn);
+tap($('fire'), (e) => { $('fire').classList.add('on'); fire(e); });
+$('fire').addEventListener('pointerup', () => $('fire').classList.remove('on'));
+$('fire').addEventListener('pointerleave', () => $('fire').classList.remove('on'));
+$('reload').onclick = reload;
+$('pausa').onclick = () => $('pauseMenu').classList.remove('hidden');
+$('btnSeguir').onclick = () => $('pauseMenu').classList.add('hidden');
+$('btnAbandonar').onclick = () => { $('pauseMenu').classList.add('hidden'); send({ t: 'end' }); endGame(); };
+$('btnCrear').onclick = crearSala;
+$('btnUnirme').onclick = () => { $('joinRow').classList.remove('hidden'); $('joinRow').style.display = 'flex'; $('joinCode').focus(); };
+$('btnEntrar').onclick = () => unirme($('joinCode').value);
+$('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') unirme($('joinCode').value); });
+$('btnSolo').onclick = async () => {
+  if (!$('apodo').value.trim()) $('apodo').value = 'Jugador';
+  if (!readName()) return;
+  await goFullscreenLandscape(); ac();
+  S.solo = true; S.isHost = true; S.rivalReady = true; S.code = 'SOLO';
+  openSala(); $('codeLbl').textContent = 'Modo práctica'; $('codeLbl2').textContent = 'Apuntale a cualquier persona'; $('qr').classList.add('hidden');
+  $('nmRiv').textContent = 'Blanco'; $('avRiv').textContent = 'B'; $('okRiv').textContent = 'Listo'; $('plLbl').textContent = 'Práctica';
+};
+$('btnEmpezar').onclick = async () => {
+  ac(); await goFullscreenLandscape();
+  if (!S.solo) send({ t: 'start', dur: RULES.dur });
+  startGame(RULES.dur);
+};
+$('btnSalir').onclick = () => leave();
+$('btnReintentar').onclick = () => prepGear();
+$('btnInicio').onclick = () => leave();
+$('btnRevancha').onclick = () => {
+  if (S.solo) { show('sala'); refreshStart(); return; }
+  send({ t: 'rematch' }); show('sala'); refreshStart();
+};
+$('btnCompartir').onclick = async () => {
+  if (!S.recBlob) return;
+  const ext = S.recBlob.type.includes('mp4') ? 'mp4' : 'webm';
+  const file = new File([S.recBlob], `MAR-Arena-${S.kills}-${S.deaths}.${ext}`, { type: S.recBlob.type });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'MAR Arena', text: 'Duelo en MAR Arena' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+};
+$('btnAyuda').onclick = () => $('ayuda').classList.remove('hidden');
+$('btnCerrarAyuda').onclick = () => $('ayuda').classList.add('hidden');
+function leave() {
+  closeNet();
+  S.rivalReady = false; S.running = false; S.solo = false;
+  $('nmRiv').textContent = 'Esperando…'; $('avRiv').textContent = '?'; $('okRiv').textContent = ''; $('plLbl').textContent = 'Jugadores (1 de 2)';
+  $('joinRow').classList.add('hidden'); $('iniStatus').textContent = '';
+  show('inicio');
+}
+
+// ===== Arranque =====
+try { $('apodo').value = localStorage.getItem('mararena-name') || ''; } catch (e) {}
+const salaParam = (PARAMS.get('sala') || '').toUpperCase();
+if (salaParam) { $('joinRow').classList.remove('hidden'); $('joinRow').style.display = 'flex'; $('joinCode').value = salaParam; $('iniStatus').textContent = 'Poné tu apodo y tocá Entrar'; }
+window.__S = S; // para pruebas
+</script>
+</body>
+</html>
