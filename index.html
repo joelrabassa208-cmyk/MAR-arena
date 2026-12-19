@@ -49,9 +49,12 @@ label,.lbl{font-size:13px;color:var(--mut)}
 @keyframes kick{0%{transform:none}30%{transform:translate(4%,4%) rotate(10deg) scale(1.04)}100%{transform:none}}
 #gunWrap.rl{animation:rl 1.4s ease-in-out}
 @keyframes rl{0%{transform:none}25%,70%{transform:translateY(70%) rotate(-25deg)}100%{transform:none}}
-#muzzle{position:absolute;width:90%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(255,250,230,1) 0%,rgba(255,200,90,.95) 12%,rgba(255,140,30,.75) 24%,rgba(249,115,22,.25) 42%,rgba(249,115,22,0) 60%);border-radius:50%}
-#muzzle::after{content:'';position:absolute;inset:18%;background:conic-gradient(from 10deg,rgba(255,220,140,.9) 0 6deg,transparent 6deg 40deg,rgba(255,220,140,.9) 40deg 46deg,transparent 46deg 100deg,rgba(255,220,140,.85) 100deg 106deg,transparent 106deg 160deg,rgba(255,220,140,.9) 160deg 166deg,transparent 166deg 220deg,rgba(255,220,140,.85) 220deg 226deg,transparent 226deg 290deg,rgba(255,220,140,.9) 290deg 296deg,transparent 296deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
-#muzzle.on{opacity:1}
+#muzzle{position:absolute;width:0;height:0;pointer-events:none;opacity:0}
+#muzzle .fl{position:absolute;right:0;top:0;width:min(26vw,230px);height:min(7.5vw,64px);translate:0 -50%;transform-origin:100% 50%;border-radius:50%;background:radial-gradient(ellipse 100% 50% at 100% 50%,#fffbe8 0%,#ffe08a 14%,#ffab2e 32%,rgba(255,110,20,.85) 52%,rgba(249,80,10,.35) 72%,rgba(249,80,10,0) 90%)}
+#muzzle .fl2{height:min(4vw,34px);width:min(16vw,140px);filter:blur(1px)}
+#muzzle .core{position:absolute;left:0;top:0;width:min(9vw,78px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#fff 0%,#ffe9a8 25%,rgba(255,160,40,.7) 50%,rgba(255,120,20,0) 72%)}
+#muzzle.on{opacity:1;animation:fuego .09s ease-out}
+@keyframes fuego{0%{scale:.5}60%{scale:1.1}100%{scale:1}}
 #qr img{width:100%;height:100%;display:block;image-rendering:pixelated}
 /* juego */
 #juego{padding:0;display:block;background:#000;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
@@ -156,7 +159,7 @@ label,.lbl{font-size:13px;color:var(--mut)}
     <div><div style="font-size:11px;opacity:.85">Energía</div><div class="num" style="font-size:24px" id="ammo">12 / 12</div></div>
     <button class="round" id="reload">Recargar</button>
   </div>
-  <div id="gunWrap"><img id="gunImg" alt="" src="img/sombra.webp"><div id="muzzle"></div></div>
+  <div id="gunWrap"><img id="gunImg" alt="" src="img/sombra.webp"><div id="muzzle"><div class="fl" id="fl1"></div><div class="fl fl2" id="fl2"></div><div class="core"></div></div></div>
   <button class="round num" id="fire" aria-label="Disparar">DISPARAR</button>
   <div id="down" class="hidden">
     <div style="display:flex;flex-direction:column;gap:10px;max-width:360px">
@@ -282,7 +285,7 @@ sfx.hurt = () => play('hurt', 1) || synth.hurt();
 sfx.empty = () => play('empty', 0.9) || synth.empty();
 
 // Armas (solo cambia el aspecto)
-const ARMAS = [{ id: 'sombra', n: 'Sombra', mx: 4, my: 5 }, { id: 'desierto', n: 'Desierto', mx: 4, my: 5 }, { id: 'mar', n: 'MAR', mx: 3, my: 20 }];
+const ARMAS = [{ id: 'sombra', n: 'Sombra', mx: 1, my: 13, ang: 10 }, { id: 'desierto', n: 'Desierto', mx: 1, my: 12, ang: 10 }, { id: 'mar', n: 'MAR', mx: 1, my: 23, ang: 18 }];
 let arma = 'sombra';
 try { const g = localStorage.getItem('mararena-arma'); if (ARMAS.some((x) => x.id === g)) arma = g; } catch (e) {}
 const armaName = (id) => (ARMAS.find((x) => x.id === id) || ARMAS[0]).n;
@@ -605,7 +608,9 @@ function fire(e) {
   if (S.reloading) return;
   if (S.ammo <= 0) { sfx.empty(); setMsg('Sin energía: recargá', 1000); reload(); return; }
   S.lastShot = now; S.ammo--; S.shots++; muzzleUntil = now + 80; sfx.shot(); vib(25);
-  restartAnim($('gunWrap'), 'kick'); const mz = $('muzzle'); mz.classList.add('on'); setTimeout(() => mz.classList.remove('on'), 80);
+  restartAnim($('gunWrap'), 'kick'); const mz = $('muzzle'); const AR = ARMAS.find((x) => x.id === arma) || ARMAS[0], j = (Math.random() - 0.5) * 8;
+  $('fl1').style.rotate = (AR.ang + j) + 'deg'; $('fl2').style.rotate = (AR.ang - 14 + j) + 'deg';
+  mz.classList.remove('on'); void mz.offsetWidth; mz.classList.add('on'); clearTimeout(mz._t); mz._t = setTimeout(() => mz.classList.remove('on'), 90);
   findTarget();
   if (S.target) {
     S.hits++; hitMarkUntil = now + 220; setTimeout(sfx.hit, 40);
