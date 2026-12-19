@@ -96,7 +96,7 @@ label,.lbl{font-size:13px;color:var(--mut)}
     <svg width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="none" stroke="#22D3EE" stroke-width="3"/><circle cx="60" cy="60" r="8" fill="#F97316"/><path d="M60 4v26M60 90v26M4 60h26M90 60h26" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"/></svg>
     <h1 style="font-size:40px;letter-spacing:-1px">MAR Arena</h1>
     <p style="font-size:14px;color:var(--mut);line-height:1.5">Duelos en realidad aumentada.<br>Solo el celular, en cualquier plaza.</p>
-    <p style="font-size:12px;color:#7D8A97;margin-top:4px">un juego de MAR Technologies · versión 5</p>
+    <p style="font-size:12px;color:#7D8A97;margin-top:4px">un juego de MAR Technologies · versión 6</p>
   </div>
   <div class="col">
     <label for="apodo">Tu apodo</label>
@@ -263,7 +263,7 @@ const sfx = {
   lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.3, 0.2), i * 200)),
 };
 // Sonidos grabados (disparo, recarga, impacto, sin balas). Si no cargan, quedan los electrónicos.
-const VER = '5';
+const VER = '6';
 const SAMPLES = { shot: 'snd/disparo.mp3?v=' + VER, reload: 'snd/recarga.mp3?v=' + VER, hurt: 'snd/impacto.mp3?v=' + VER, empty: 'snd/sin_balas.mp3?v=' + VER };
 const BUF = {};
 let samplesLoading = null;
@@ -387,23 +387,12 @@ const ov = $('ov'), octx = ov.getContext('2d');
 let hitMarkUntil = 0, muzzleUntil = 0, hurtUntil = 0;
 function drawOverlay(ctx, W, H, m, forRec) {
   const k = W / m.W; // escala de pantalla a lienzo
-  for (const b of S.persons) {
-    const x = (b.originX * m.s + m.ox) * k, y = (b.originY * m.s + m.oy) * k, w = b.width * m.s * k, h = b.height * m.s * k;
-    const isT = b === S.target;
-    ctx.strokeStyle = isT ? '#F97316' : 'rgba(255,255,255,.5)'; ctx.lineWidth = (isT ? 3 : 1.5) * k;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10 * k) : ctx.rect(x, y, w, h); ctx.stroke();
-    if (isT) {
-      const label = (S.solo ? 'BLANCO' : S.rival.toUpperCase()) + ' · EN LA MIRA';
-      ctx.font = `700 ${12 * k}px Inter, sans-serif`; const tw = ctx.measureText(label).width;
-      const ly = Math.max(y - 22 * k, 62 * k);
-      ctx.fillStyle = '#F97316'; ctx.fillRect(x, ly, tw + 14 * k, 19 * k);
-      ctx.fillStyle = '#0B0F14'; ctx.fillText(label, x + 7 * k, ly + 14 * k);
-    }
-  }
   // mira
   const cx = W / 2, cy = H / 2, r = 24 * k, col = S.target ? '#F97316' : '#FFFFFF';
   ctx.strokeStyle = col; ctx.lineWidth = 3 * k; ctx.lineCap = 'round';
-  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4 * k;
+  // Sin recuadros: solo la mira se enciende en naranja cuando hay alguien en el centro
+  ctx.shadowColor = S.target ? 'rgba(249,115,22,.95)' : 'rgba(0,0,0,.6)'; ctx.shadowBlur = (S.target ? 16 : 4) * k;
+  if (S.target) { ctx.fillStyle = 'rgba(249,115,22,.18)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx, cy - r - 12 * k); ctx.lineTo(cx, cy - r + 6 * k); ctx.moveTo(cx, cy + r - 6 * k); ctx.lineTo(cx, cy + r + 12 * k);
   ctx.moveTo(cx - r - 12 * k, cy); ctx.lineTo(cx - r + 6 * k, cy); ctx.moveTo(cx + r - 6 * k, cy); ctx.lineTo(cx + r + 12 * k, cy); ctx.stroke();
