@@ -35,8 +35,21 @@ label,.lbl{font-size:13px;color:var(--mut)}
 .rule .num{font-size:18px}
 .rule span{font-size:12px;color:var(--mut)}
 .status{font-size:12px;color:var(--mut);text-align:center}
-#code{font-size:52px;letter-spacing:8px;color:var(--cyan)}
-#qr{background:#fff;padding:6px;border-radius:8px;width:96px;height:96px}
+#code{font-size:36px;letter-spacing:6px;color:var(--cyan)}
+#qr{background:#fff;padding:4px;border-radius:8px;width:72px;height:72px;flex:none}
+.arma{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px;color:var(--txt);font-family:Inter,sans-serif;font-weight:600;font-size:13px;text-align:left}
+.arma.sel{border-color:var(--cyan)}
+.arma img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#1A222D;border-radius:10px}
+.arma span{display:flex;justify-content:space-between;align-items:center}
+.arma em{font-style:normal;color:var(--cyan);font-size:11px}
+#gunWrap{position:absolute;right:-2vw;bottom:-4vh;width:min(46vw,430px);pointer-events:none;transform-origin:85% 90%}
+#gunWrap img{width:100%;display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.45))}
+#gunWrap.kick{animation:kick .13s ease-out}
+@keyframes kick{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(4%,6%) rotate(-7deg)}100%{transform:translate(0,0) rotate(0)}}
+#gunWrap.rl{animation:rl 1.4s ease-in-out}
+@keyframes rl{0%{transform:translateY(0) rotate(0)}25%,70%{transform:translateY(55%) rotate(12deg)}100%{transform:translateY(0) rotate(0)}}
+#muzzle{position:absolute;left:-6%;top:-4%;width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,244,214,1) 0%,rgba(255,170,60,.9) 25%,rgba(249,115,22,.4) 50%,rgba(249,115,22,0) 70%);opacity:0;transition:opacity .05s}
+#muzzle.on{opacity:1}
 #qr img{width:100%;height:100%;display:block;image-rendering:pixelated}
 /* juego */
 #juego{padding:0;display:block;background:#000;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
@@ -98,31 +111,26 @@ label,.lbl{font-size:13px;color:var(--mut)}
 </section>
 
 <!-- 2 · SALA -->
-<section id="sala" class="screen hidden" style="gap:28px;align-items:stretch">
-  <div class="col">
-    <h2 style="font-size:24px">Sala de duelo</h2>
-    <div class="card" style="flex:1;display:flex;align-items:center;justify-content:center;gap:20px">
-      <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
-        <p class="lbl" id="codeLbl">Pasale este código a tu rival</p>
+<section id="sala" class="screen hidden" style="gap:24px;align-items:stretch;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))">
+  <div style="width:260px;flex:none;display:flex;flex-direction:column;gap:10px">
+    <h2 style="font-size:22px">Sala de duelo</h2>
+    <div class="card" style="padding:12px;display:flex;align-items:center;justify-content:center;gap:12px">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+        <p class="lbl" id="codeLbl">Código de la sala</p>
         <p class="num" id="code">····</p>
-        <p class="lbl" id="codeLbl2">o que escanee el QR con su cámara</p>
+        <p class="lbl" id="codeLbl2" style="font-size:11px;text-align:center">o escaneá el QR</p>
       </div>
       <div id="qr"></div>
     </div>
+    <div class="pl"><div class="av" style="background:var(--cyan)" id="avMe">J</div><span style="font-weight:600;flex:1" id="nmMe">Vos</span><span style="font-size:12px;color:var(--lime)">Listo</span></div>
+    <div class="pl"><div class="av" style="background:var(--orange)" id="avRiv">?</div><span style="font-weight:600;flex:1" id="nmRiv">Esperando…</span><span style="font-size:12px;color:var(--lime)" id="okRiv"></span></div>
+    <p class="lbl" id="plLbl" style="font-size:12px">3 min · 100 de vida · gana el primero a 5 bajas</p>
   </div>
-  <div class="col">
-    <p class="lbl" id="plLbl">Jugadores (1 de 2)</p>
-    <div class="grid2">
-      <div class="pl"><div class="av" style="background:var(--cyan)" id="avMe">J</div><span style="font-weight:600;flex:1" id="nmMe">Vos</span><span style="font-size:12px;color:var(--lime)">Listo</span></div>
-      <div class="pl"><div class="av" style="background:var(--orange)" id="avRiv">?</div><span style="font-weight:600;flex:1" id="nmRiv">Esperando…</span><span style="font-size:12px;color:var(--lime)" id="okRiv"></span></div>
-    </div>
-    <p class="lbl" style="margin-top:4px">Reglas de la partida</p>
-    <div class="grid3">
-      <div class="rule"><div class="num">3 min</div><span>Tiempo</span></div>
-      <div class="rule"><div class="num">100</div><span>Vida</span></div>
-      <div class="rule"><div class="num">5</div><span>Bajas</span></div>
-    </div>
-    <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
+  <div class="col" style="gap:8px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><p class="num" style="font-size:17px">Elegí tu arma</p><p class="lbl" style="font-size:11px">Las tres disparan igual, cambia solo el aspecto</p></div>
+    <div class="grid3" id="armas"></div>
+    <p class="lbl" id="armaRiv" style="font-size:12px"></p>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:4px">
       <p class="status" id="salaStatus">Preparando cámara…</p>
       <button class="btn" id="btnEmpezar" disabled>Empezar duelo</button>
       <div style="display:flex;justify-content:center;gap:12px"><button class="link hidden" id="btnReintentar" style="padding:2px">Reintentar</button><button class="link" id="btnSalir" style="padding:2px">Salir</button></div>
@@ -146,6 +154,7 @@ label,.lbl{font-size:13px;color:var(--mut)}
     <div><div style="font-size:11px;opacity:.85">Energía</div><div class="num" style="font-size:24px" id="ammo">12 / 12</div></div>
     <button class="round" id="reload">Recargar</button>
   </div>
+  <div id="gunWrap"><img id="gunImg" alt="" src="img/sombra.webp"><div id="muzzle"></div></div>
   <button class="round num" id="fire" aria-label="Disparar">DISPARAR</button>
   <div id="down" class="hidden">
     <div style="display:flex;flex-direction:column;gap:10px;max-width:360px">
@@ -248,6 +257,42 @@ const sfx = {
   win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.2, 0.2), i * 140)),
   lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.3, 0.2), i * 200)),
 };
+// Sonidos grabados (disparo, recarga, impacto, sin balas). Si no cargan, quedan los electrónicos.
+const SAMPLES = { shot: 'snd/disparo.mp3', reload: 'snd/recarga.mp3', hurt: 'snd/impacto.mp3', empty: 'snd/sin_balas.mp3' };
+const BUF = {};
+let samplesLoading = null;
+function loadSamples() {
+  if (samplesLoading) return samplesLoading;
+  const a = ac();
+  samplesLoading = Promise.all(Object.entries(SAMPLES).map(async ([k, u]) => {
+    try { const r = await fetch(u); BUF[k] = await a.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('sonido', k, e); }
+  }));
+  return samplesLoading;
+}
+function play(k, vol = 1) {
+  const b = BUF[k]; if (!b) return false;
+  try { const a = ac(), src = a.createBufferSource(), g = a.createGain(); src.buffer = b; g.gain.value = vol; src.connect(g).connect(a.destination); src.start(); return true; } catch (e) { return false; }
+}
+const synth = { ...sfx };
+sfx.shot = () => play('shot', 1) || synth.shot();
+sfx.reload = () => play('reload', 1) || synth.reload();
+sfx.hurt = () => play('hurt', 1) || synth.hurt();
+sfx.empty = () => play('empty', 0.9) || synth.empty();
+
+// Armas (solo cambia el aspecto)
+const ARMAS = [{ id: 'sombra', n: 'Sombra' }, { id: 'desierto', n: 'Desierto' }, { id: 'mar', n: 'MAR' }];
+let arma = 'sombra';
+try { const g = localStorage.getItem('mararena-arma'); if (ARMAS.some((x) => x.id === g)) arma = g; } catch (e) {}
+const armaName = (id) => (ARMAS.find((x) => x.id === id) || ARMAS[0]).n;
+function renderArmas() {
+  $('armas').innerHTML = ARMAS.map((x) => `<button class="arma${x.id === arma ? ' sel' : ''}" data-id="${x.id}"><img src="img/${x.id}.webp" alt=""><span>${x.n}${x.id === arma ? '<em>Elegida</em>' : ''}</span></button>`).join('');
+  $('armas').querySelectorAll('.arma').forEach((b) => (b.onclick = () => {
+    arma = b.dataset.id; try { localStorage.setItem('mararena-arma', arma); } catch (e) {}
+    renderArmas(); send({ t: 'arma', id: arma });
+  }));
+  $('gunImg').src = 'img/' + arma + '.webp';
+}
+function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
 // ===== Cámara y detector de personas =====
@@ -420,7 +465,7 @@ function onRivalGone() {
   if (!S.rivalReady && !S.running) return;
   S.rivalReady = false; S.rivalGear = false;
   if (S.running) { setMsg('Se cortó la conexión con tu rival', 4000); endGame('desconexion'); }
-  else if (!$('sala').classList.contains('hidden')) { $('nmRiv').textContent = 'Esperando…'; $('avRiv').textContent = '?'; $('okRiv').textContent = ''; $('plLbl').textContent = 'Jugadores (1 de 2)'; $('salaStatus').textContent = S.isHost ? 'Tu rival se fue. Esperando…' : 'Se cortó la conexión con la sala'; refreshStart(); }
+  else if (!$('sala').classList.contains('hidden')) { $('nmRiv').textContent = 'Esperando…'; $('avRiv').textContent = '?'; $('okRiv').textContent = ''; $('salaStatus').textContent = S.isHost ? 'Tu rival se fue. Esperando…' : 'Se cortó la conexión con la sala'; refreshStart(); }
 }
 function onData(d) {
   if (!d || !d.t) return;
@@ -429,7 +474,9 @@ function onData(d) {
       S.rival = (d.name || 'Rival').slice(0, 14); S.rivalReady = true;
       $('nmRiv').textContent = S.rival; $('avRiv').textContent = S.rival[0].toUpperCase(); $('okRiv').textContent = S.rivalGear ? 'Listo' : 'Preparando…';
       if (S.camReady && detector) send({ t: 'gear' });
-      $('plLbl').textContent = 'Jugadores (2 de 2)'; refreshStart(); break;
+      send({ t: 'arma', id: arma });
+      refreshStart(); break;
+    case 'arma': $('armaRiv').innerHTML = 'Tu rival eligió: <b style="color:var(--orange)">' + armaName(d.id) + '</b>'; break;
     case 'gear': S.rivalGear = true; $('okRiv').textContent = 'Listo'; refreshStart(); break;
     case 'start': startGame(d.dur); break;
     case 'hit': takeHit(d.dmg || RULES.dmg); break;
@@ -470,15 +517,16 @@ async function unirme(code) {
   $('iniStatus').textContent = anyNet ? 'No se encontró la sala ' + code + '. Revisá el código y que el otro celular siga en la sala.' : 'No se pudo conectar. Revisá la conexión a internet.';
 }
 function openSala() {
-  show('sala');
+  show('sala'); renderArmas(); loadSamples();
+  $('armaRiv').textContent = S.solo ? '' : 'Tu rival todavía no eligió';
   $('nmMe').textContent = S.name; $('avMe').textContent = S.name[0].toUpperCase();
   $('code').textContent = S.code;
   const isG = !S.isHost;
-  $('codeLbl').textContent = isG ? 'Estás en la sala' : 'Pasale este código a tu rival';
-  $('codeLbl2').textContent = isG ? 'Esperando que el creador empiece' : 'o que escanee el QR con su cámara';
+  $('codeLbl').textContent = isG ? 'Estás en la sala' : 'Código de la sala';
+  $('codeLbl2').textContent = isG ? 'Esperando al creador' : 'o escaneá el QR';
   $('qr').classList.toggle('hidden', isG);
   if (!isG && window.qrcode) {
-    try { const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname + '?sala=' + S.code); q.make(); $('qr').innerHTML = q.createImgTag(4, 0); } catch (e) {}
+    try { const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname + '?sala=' + S.code); q.make(); $('qr').innerHTML = q.createImgTag(3, 0); } catch (e) {}
   }
   $('btnEmpezar').classList.toggle('hidden', isG);
   prepGear();
@@ -532,7 +580,8 @@ function fire(e) {
   if (now - S.lastShot < RULES.fireMs) return;
   if (S.reloading) return;
   if (S.ammo <= 0) { sfx.empty(); setMsg('Sin energía: recargá', 1000); reload(); return; }
-  S.lastShot = now; S.ammo--; S.shots++; muzzleUntil = now + 80; sfx.shot(); vib(15);
+  S.lastShot = now; S.ammo--; S.shots++; muzzleUntil = now + 80; sfx.shot(); vib(25);
+  restartAnim($('gunWrap'), 'kick'); const mz = $('muzzle'); mz.classList.add('on'); setTimeout(() => mz.classList.remove('on'), 70);
   findTarget();
   if (S.target) {
     S.hits++; hitMarkUntil = now + 220; setTimeout(sfx.hit, 40);
@@ -546,7 +595,7 @@ function fire(e) {
 }
 function reload() {
   if (S.reloading || S.ammo === RULES.ammo || !S.running) return;
-  S.reloading = true; sfx.reload(); renderHud();
+  S.reloading = true; sfx.reload(); restartAnim($('gunWrap'), 'rl'); renderHud();
   setTimeout(() => { S.reloading = false; S.ammo = RULES.ammo; renderHud(); }, RULES.reloadMs);
 }
 function takeHit(dmg) {
@@ -630,8 +679,8 @@ $('btnSolo').onclick = async () => {
   if (!readName()) return;
   await goFullscreenLandscape(); ac();
   S.solo = true; S.isHost = true; S.rivalReady = true; S.code = 'SOLO';
-  openSala(); $('codeLbl').textContent = 'Modo práctica'; $('codeLbl2').textContent = 'Apuntale a cualquier persona'; $('qr').classList.add('hidden');
-  $('nmRiv').textContent = 'Blanco'; $('avRiv').textContent = 'B'; $('okRiv').textContent = 'Listo'; $('plLbl').textContent = 'Práctica';
+  openSala(); $('codeLbl').textContent = 'Modo práctica'; $('codeLbl2').textContent = 'Apuntale a una persona'; $('qr').classList.add('hidden');
+  $('nmRiv').textContent = 'Blanco'; $('avRiv').textContent = 'B'; $('okRiv').textContent = 'Listo';
 };
 $('btnEmpezar').onclick = async () => {
   ac(); await goFullscreenLandscape();
@@ -650,7 +699,7 @@ $('btnCerrarAyuda').onclick = () => $('ayuda').classList.add('hidden');
 function leave() {
   closeNet();
   S.rivalReady = false; S.running = false; S.solo = false;
-  $('nmRiv').textContent = 'Esperando…'; $('avRiv').textContent = '?'; $('okRiv').textContent = ''; $('plLbl').textContent = 'Jugadores (1 de 2)';
+  $('nmRiv').textContent = 'Esperando…'; $('avRiv').textContent = '?'; $('okRiv').textContent = '';
   $('joinRow').classList.add('hidden'); $('iniStatus').textContent = '';
   show('inicio');
 }
