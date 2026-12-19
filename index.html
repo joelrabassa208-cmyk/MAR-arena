@@ -122,7 +122,6 @@ label,.lbl{font-size:13px;color:var(--mut)}
       <div class="rule"><div class="num">100</div><span>Vida</span></div>
       <div class="rule"><div class="num">5</div><span>Bajas</span></div>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)"><input type="checkbox" id="grabar" checked style="width:20px;height:20px">Grabar la partida para subir a redes</label>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
       <p class="status" id="salaStatus">Preparando cámara…</p>
       <button class="btn" id="btnEmpezar" disabled>Empezar duelo</button>
@@ -170,7 +169,6 @@ label,.lbl{font-size:13px;color:var(--mut)}
     <p style="font-size:14px;color:var(--mut)">Fin del duelo</p>
     <h1 style="font-size:42px;color:var(--cyan)" id="resTit">¡Ganaste!</h1>
     <p class="num" style="font-size:56px" id="resScore">0 : 0</p>
-    <p class="lbl" id="recInfo"></p>
   </div>
   <div class="col">
     <div class="card" style="padding:2px 16px">
@@ -179,10 +177,7 @@ label,.lbl{font-size:13px;color:var(--mut)}
       <div class="stat"><span style="color:var(--mut)">Disparos</span><b id="s1s">0</b><b id="s2s">–</b></div>
       <div class="stat"><span style="color:var(--mut)">Puntería</span><b id="s1p">0%</b><b id="s2p">–</b></div>
     </div>
-    <div class="grid2">
-      <button class="btn" id="btnRevancha">Revancha</button>
-      <button class="btn ghost" id="btnCompartir" disabled>Compartir video</button>
-    </div>
+    <button class="btn" id="btnRevancha">Revancha</button>
     <button class="link" id="btnInicio" style="align-self:center">Volver al inicio</button>
   </div>
 </section>
@@ -219,7 +214,7 @@ const S = {
   name: '', rival: 'Rival', isHost: false, solo: false, peer: null, conn: null, code: '',
   hp: 100, rhp: 100, kills: 0, deaths: 0, shots: 0, hits: 0, ammo: RULES.ammo,
   reloading: false, down: false, running: false, endAt: 0, lastShot: 0, rivalStats: null,
-  rivalReady: false, rivalGear: false, camReady: false, target: null, persons: [], recBlob: null, ended: false
+  rivalReady: false, rivalGear: false, camReady: false, target: null, persons: [], ended: false
 };
 
 // ===== Pantallas =====
@@ -239,7 +234,7 @@ function tone(type, f1, f2, dur, vol = 0.25) {
     const a = ac(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
     o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(a.destination); if (recDest) g.connect(recDest);
+    o.connect(g).connect(a.destination);
     o.start(t); o.stop(t + dur + 0.02);
   } catch (e) {}
 }
@@ -265,7 +260,7 @@ async function startCamera() {
     camErr = 'El celular no deja usar la cámara si el juego se abre como archivo. Hay que abrirlo desde su página web (https).'; return false;
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 960 }, height: { ideal: 540 } } });
     video.srcObject = stream; await video.play().catch(() => {});
     S.camReady = true; return true;
   } catch (e) {
@@ -287,7 +282,7 @@ async function loadDetector() {
 }
 let lastDet = 0;
 function detect(now) {
-  if (!detector || video.readyState < 2 || now - lastDet < 70) return;
+  if (!detector || video.readyState < 2 || now - lastDet < 140) return;
   lastDet = now;
   try {
     const r = detector.detectForVideo(video, now);
@@ -357,42 +352,6 @@ function drawOverlay(ctx, W, H, m, forRec) {
     ctx.font = `600 ${14 * k}px Inter, sans-serif`; ctx.textAlign = 'right'; ctx.fillText('MAR Arena · MAR Technologies', W - 16 * k, H - 14 * k);
     ctx.textAlign = 'left'; ctx.shadowBlur = 0;
   }
-}
-
-// ===== Grabación =====
-let recCanvas = null, recCtx = null, recorder = null, recChunks = [], recDest = null;
-function startRecording() {
-  S.recBlob = null;
-  if (!$('grabar').checked || !window.MediaRecorder) return;
-  try {
-    recCanvas = document.createElement('canvas'); recCanvas.width = 1280; recCanvas.height = 720; recCtx = recCanvas.getContext('2d');
-    const stream = recCanvas.captureStream(30);
-    try { recDest = ac().createMediaStreamDestination(); recDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); } catch (e) { recDest = null; }
-    const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-    const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t)) || '';
-    recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 3_000_000 } : undefined);
-    recChunks = [];
-    recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
-    recorder.onstop = () => { S.recBlob = new Blob(recChunks, { type: recorder.mimeType || 'video/webm' }); updateRecInfo(); };
-    recorder.start(1000);
-  } catch (e) { console.warn('rec', e); recorder = null; }
-}
-function stopRecording() { try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) {} recDest = null; }
-function drawRec() {
-  if (!recorder || recorder.state !== 'recording') return;
-  const W = recCanvas.width, H = recCanvas.height, m = coverMap();
-  // mismo encuadre que la pantalla, escalado al lienzo
-  const scr = W / m.W, hh = m.H * scr, yoff = (H - hh) / 2;
-  recCtx.fillStyle = '#000'; recCtx.fillRect(0, 0, W, H);
-  recCtx.save(); recCtx.translate(0, yoff);
-  if (video.videoWidth) recCtx.drawImage(video, m.ox * scr, m.oy * scr, video.videoWidth * m.s * scr, video.videoHeight * m.s * scr);
-  drawOverlay(recCtx, W, hh, m, true);
-  recCtx.restore();
-}
-function updateRecInfo() {
-  const ok = !!(S.recBlob && S.recBlob.size > 1000);
-  $('btnCompartir').disabled = !ok;
-  $('recInfo').textContent = ok ? 'Partida grabada para subir a redes' : ($('grabar').checked ? 'Preparando el video…' : '');
 }
 
 // ===== Conexión entre celulares =====
@@ -558,7 +517,6 @@ function startGame(dur) {
   $('down').classList.add('hidden'); $('pauseMenu').classList.add('hidden');
   $('hpRivTxt').dataset.n = S.solo ? 'Blanco' : S.rival;
   renderHud(); setMsg('¡A jugar!', 1200);
-  startRecording();
 }
 function setMsg(t, ms) { $('msg').textContent = t; clearTimeout(setMsg._t); if (ms) setMsg._t = setTimeout(() => ($('msg').textContent = ''), ms); }
 function renderHud() {
@@ -615,7 +573,6 @@ function takeHit(dmg) {
 function endGame(reason) {
   if (S.ended) return;
   S.ended = true; S.running = false; S.down = false;
-  stopRecording();
   try { wakeLock && wakeLock.release(); } catch (e) {}
   send({ t: 'stats', kills: S.kills, shots: S.shots, hits: S.hits });
   const win = S.kills > S.deaths, tie = S.kills === S.deaths;
@@ -624,7 +581,7 @@ function endGame(reason) {
   $('resTit').style.color = win ? 'var(--cyan)' : tie ? 'var(--txt)' : 'var(--orange)';
   $('resScore').textContent = S.kills + ' : ' + S.deaths;
   $('btnRevancha').disabled = !S.solo && !rivalId;
-  fillFinal(); updateRecInfo();
+  fillFinal();
   setTimeout(() => show('final'), 600);
 }
 function fillFinal() {
@@ -638,7 +595,7 @@ function fillFinal() {
 }
 
 // ===== Bucle =====
-function resizeOv() { const d = Math.min(devicePixelRatio || 1, 2); ov.width = innerWidth * d; ov.height = innerHeight * d; }
+function resizeOv() { const d = 1; ov.width = innerWidth * d; ov.height = innerHeight * d; }
 addEventListener('resize', resizeOv);
 function loop(now) {
   requestAnimationFrame(loop);
@@ -652,7 +609,6 @@ function loop(now) {
     $('timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     if (left <= 0) { send({ t: 'end' }); endGame(); }
   }
-  drawRec();
 }
 requestAnimationFrame(loop);
 
@@ -688,15 +644,6 @@ $('btnInicio').onclick = () => leave();
 $('btnRevancha').onclick = () => {
   if (S.solo) { show('sala'); refreshStart(); return; }
   send({ t: 'rematch' }); show('sala'); refreshStart();
-};
-$('btnCompartir').onclick = async () => {
-  if (!S.recBlob) return;
-  const ext = S.recBlob.type.includes('mp4') ? 'mp4' : 'webm';
-  const file = new File([S.recBlob], `MAR-Arena-${S.kills}-${S.deaths}.${ext}`, { type: S.recBlob.type });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'MAR Arena', text: 'Duelo en MAR Arena' }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
 };
 $('btnAyuda').onclick = () => $('ayuda').classList.remove('hidden');
 $('btnCerrarAyuda').onclick = () => $('ayuda').classList.add('hidden');
