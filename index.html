@@ -42,7 +42,7 @@ label,.lbl{font-size:13px;color:var(--mut)}
 .arma img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#1A222D;border-radius:10px}
 .arma span{display:flex;justify-content:space-between;align-items:center}
 .arma em{font-style:normal;color:var(--cyan);font-size:11px}
-#gunWrap{position:absolute;right:calc(max(28px,env(safe-area-inset-right)) + 130px);bottom:14px;width:min(17vw,150px);pointer-events:none;transform-origin:75% 85%;animation:flota 3s ease-in-out infinite}
+#gunWrap{position:absolute;right:calc(max(28px,env(safe-area-inset-right)) + 130px);bottom:14px;width:min(13vw,115px);pointer-events:none;transform-origin:75% 85%;animation:flota 3s ease-in-out infinite}
 #gunWrap img{width:100%;display:block}
 @keyframes flota{0%,100%{translate:0 0}50%{translate:0 -4px}}
 #gunWrap.kick{animation:kick .14s ease-out}
@@ -50,9 +50,9 @@ label,.lbl{font-size:13px;color:var(--mut)}
 #gunWrap.rl{animation:rl 1.4s ease-in-out}
 @keyframes rl{0%{transform:none}25%,70%{transform:translateY(70%) rotate(-25deg)}100%{transform:none}}
 #muzzle{position:absolute;width:0;height:0;pointer-events:none;opacity:0}
-#muzzle .fl{position:absolute;right:0;top:0;width:min(26vw,230px);height:min(7.5vw,64px);translate:0 -50%;transform-origin:100% 50%;border-radius:50%;background:radial-gradient(ellipse 100% 50% at 100% 50%,#fffbe8 0%,#ffe08a 14%,#ffab2e 32%,rgba(255,110,20,.85) 52%,rgba(249,80,10,.35) 72%,rgba(249,80,10,0) 90%)}
-#muzzle .fl2{height:min(4vw,34px);width:min(16vw,140px);filter:blur(1px)}
-#muzzle .core{position:absolute;left:0;top:0;width:min(9vw,78px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#fff 0%,#ffe9a8 25%,rgba(255,160,40,.7) 50%,rgba(255,120,20,0) 72%)}
+#muzzle .fl{position:absolute;right:0;top:0;width:min(18vw,160px);height:min(5.5vw,48px);translate:0 -50%;transform-origin:100% 50%;border-radius:50%;background:radial-gradient(ellipse 100% 50% at 100% 50%,#fffbe8 0%,#ffe08a 14%,#ffab2e 32%,rgba(255,110,20,.85) 52%,rgba(249,80,10,.35) 72%,rgba(249,80,10,0) 90%)}
+#muzzle .fl2{height:min(3vw,26px);width:min(12vw,100px);filter:blur(1px)}
+#muzzle .core{position:absolute;left:0;top:0;width:min(7vw,60px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#fff 0%,#ffe9a8 25%,rgba(255,160,40,.7) 50%,rgba(255,120,20,0) 72%)}
 #muzzle.on{opacity:1;animation:fuego .09s ease-out}
 @keyframes fuego{0%{scale:.5}60%{scale:1.1}100%{scale:1}}
 #qr img{width:100%;height:100%;display:block;image-rendering:pixelated}
@@ -96,7 +96,7 @@ label,.lbl{font-size:13px;color:var(--mut)}
     <svg width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="none" stroke="#22D3EE" stroke-width="3"/><circle cx="60" cy="60" r="8" fill="#F97316"/><path d="M60 4v26M60 90v26M4 60h26M90 60h26" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"/></svg>
     <h1 style="font-size:40px;letter-spacing:-1px">MAR Arena</h1>
     <p style="font-size:14px;color:var(--mut);line-height:1.5">Duelos en realidad aumentada.<br>Solo el celular, en cualquier plaza.</p>
-    <p style="font-size:12px;color:#7D8A97;margin-top:4px">un juego de MAR Technologies</p>
+    <p style="font-size:12px;color:#7D8A97;margin-top:4px">un juego de MAR Technologies · versión 5</p>
   </div>
   <div class="col">
     <label for="apodo">Tu apodo</label>
@@ -159,7 +159,7 @@ label,.lbl{font-size:13px;color:var(--mut)}
     <div><div style="font-size:11px;opacity:.85">Energía</div><div class="num" style="font-size:24px" id="ammo">12 / 12</div></div>
     <button class="round" id="reload">Recargar</button>
   </div>
-  <div id="gunWrap"><img id="gunImg" alt="" src="img/sombra.webp"><div id="muzzle"><div class="fl" id="fl1"></div><div class="fl fl2" id="fl2"></div><div class="core"></div></div></div>
+  <div id="gunWrap"><img id="gunImg" alt="" src=""><div id="muzzle"><div class="fl" id="fl1"></div><div class="fl fl2" id="fl2"></div><div class="core"></div></div></div>
   <button class="round num" id="fire" aria-label="Disparar">DISPARAR</button>
   <div id="down" class="hidden">
     <div style="display:flex;flex-direction:column;gap:10px;max-width:360px">
@@ -263,7 +263,8 @@ const sfx = {
   lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.3, 0.2), i * 200)),
 };
 // Sonidos grabados (disparo, recarga, impacto, sin balas). Si no cargan, quedan los electrónicos.
-const SAMPLES = { shot: 'snd/disparo.mp3', reload: 'snd/recarga.mp3', hurt: 'snd/impacto.mp3', empty: 'snd/sin_balas.mp3' };
+const VER = '5';
+const SAMPLES = { shot: 'snd/disparo.mp3?v=' + VER, reload: 'snd/recarga.mp3?v=' + VER, hurt: 'snd/impacto.mp3?v=' + VER, empty: 'snd/sin_balas.mp3?v=' + VER };
 const BUF = {};
 let samplesLoading = null;
 function loadSamples() {
@@ -290,12 +291,12 @@ let arma = 'sombra';
 try { const g = localStorage.getItem('mararena-arma'); if (ARMAS.some((x) => x.id === g)) arma = g; } catch (e) {}
 const armaName = (id) => (ARMAS.find((x) => x.id === id) || ARMAS[0]).n;
 function renderArmas() {
-  $('armas').innerHTML = ARMAS.map((x) => `<button class="arma${x.id === arma ? ' sel' : ''}" data-id="${x.id}"><img src="img/${x.id}.webp" alt=""><span>${x.n}${x.id === arma ? '<em>Elegida</em>' : ''}</span></button>`).join('');
+  $('armas').innerHTML = ARMAS.map((x) => `<button class="arma${x.id === arma ? ' sel' : ''}" data-id="${x.id}"><img src="img/${x.id}.webp?v=${VER}" alt=""><span>${x.n}${x.id === arma ? '<em>Elegida</em>' : ''}</span></button>`).join('');
   $('armas').querySelectorAll('.arma').forEach((b) => (b.onclick = () => {
     arma = b.dataset.id; try { localStorage.setItem('mararena-arma', arma); } catch (e) {}
     renderArmas(); send({ t: 'arma', id: arma });
   }));
-  $('gunImg').src = 'img/' + arma + '.webp';
+  $('gunImg').src = 'img/' + arma + '.webp?v=' + VER;
   const A = ARMAS.find((x) => x.id === arma) || ARMAS[0]; $('muzzle').style.left = A.mx + '%'; $('muzzle').style.top = A.my + '%';
 }
 function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
