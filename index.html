@@ -42,13 +42,15 @@ label,.lbl{font-size:13px;color:var(--mut)}
 .arma img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#1A222D;border-radius:10px}
 .arma span{display:flex;justify-content:space-between;align-items:center}
 .arma em{font-style:normal;color:var(--cyan);font-size:11px}
-#gunWrap{position:absolute;right:-2vw;bottom:-4vh;width:min(46vw,430px);pointer-events:none;transform-origin:85% 90%}
-#gunWrap img{width:100%;display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.45))}
-#gunWrap.kick{animation:kick .13s ease-out}
-@keyframes kick{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(4%,6%) rotate(-7deg)}100%{transform:translate(0,0) rotate(0)}}
+#gunWrap{position:absolute;right:calc(max(28px,env(safe-area-inset-right)) + 130px);bottom:14px;width:min(17vw,150px);pointer-events:none;transform-origin:75% 85%;animation:flota 3s ease-in-out infinite}
+#gunWrap img{width:100%;display:block}
+@keyframes flota{0%,100%{translate:0 0}50%{translate:0 -4px}}
+#gunWrap.kick{animation:kick .14s ease-out}
+@keyframes kick{0%{transform:none}30%{transform:translate(4%,4%) rotate(10deg) scale(1.04)}100%{transform:none}}
 #gunWrap.rl{animation:rl 1.4s ease-in-out}
-@keyframes rl{0%{transform:translateY(0) rotate(0)}25%,70%{transform:translateY(55%) rotate(12deg)}100%{transform:translateY(0) rotate(0)}}
-#muzzle{position:absolute;left:-6%;top:-4%;width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,244,214,1) 0%,rgba(255,170,60,.9) 25%,rgba(249,115,22,.4) 50%,rgba(249,115,22,0) 70%);opacity:0;transition:opacity .05s}
+@keyframes rl{0%{transform:none}25%,70%{transform:translateY(70%) rotate(-25deg)}100%{transform:none}}
+#muzzle{position:absolute;width:90%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(255,250,230,1) 0%,rgba(255,200,90,.95) 12%,rgba(255,140,30,.75) 24%,rgba(249,115,22,.25) 42%,rgba(249,115,22,0) 60%);border-radius:50%}
+#muzzle::after{content:'';position:absolute;inset:18%;background:conic-gradient(from 10deg,rgba(255,220,140,.9) 0 6deg,transparent 6deg 40deg,rgba(255,220,140,.9) 40deg 46deg,transparent 46deg 100deg,rgba(255,220,140,.85) 100deg 106deg,transparent 106deg 160deg,rgba(255,220,140,.9) 160deg 166deg,transparent 166deg 220deg,rgba(255,220,140,.85) 220deg 226deg,transparent 226deg 290deg,rgba(255,220,140,.9) 290deg 296deg,transparent 296deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
 #muzzle.on{opacity:1}
 #qr img{width:100%;height:100%;display:block;image-rendering:pixelated}
 /* juego */
@@ -280,7 +282,7 @@ sfx.hurt = () => play('hurt', 1) || synth.hurt();
 sfx.empty = () => play('empty', 0.9) || synth.empty();
 
 // Armas (solo cambia el aspecto)
-const ARMAS = [{ id: 'sombra', n: 'Sombra' }, { id: 'desierto', n: 'Desierto' }, { id: 'mar', n: 'MAR' }];
+const ARMAS = [{ id: 'sombra', n: 'Sombra', mx: 4, my: 5 }, { id: 'desierto', n: 'Desierto', mx: 4, my: 5 }, { id: 'mar', n: 'MAR', mx: 3, my: 20 }];
 let arma = 'sombra';
 try { const g = localStorage.getItem('mararena-arma'); if (ARMAS.some((x) => x.id === g)) arma = g; } catch (e) {}
 const armaName = (id) => (ARMAS.find((x) => x.id === id) || ARMAS[0]).n;
@@ -291,6 +293,7 @@ function renderArmas() {
     renderArmas(); send({ t: 'arma', id: arma });
   }));
   $('gunImg').src = 'img/' + arma + '.webp';
+  const A = ARMAS.find((x) => x.id === arma) || ARMAS[0]; $('muzzle').style.left = A.mx + '%'; $('muzzle').style.top = A.my + '%';
 }
 function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
@@ -305,7 +308,22 @@ async function startCamera() {
     camErr = 'El celular no deja usar la cámara si el juego se abre como archivo. Hay que abrirlo desde su página web (https).'; return false;
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 960 }, height: { ideal: 540 } } });
+    const base = { width: { ideal: 960 }, height: { ideal: 540 } };
+    let stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...base } });
+    // Evitar el gran angular: usar la cámara trasera principal y sin zoom de alejamiento
+    try {
+      const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && /back|rear|trasera|environment/i.test(d.label));
+      const num = (d) => { const m = d.label.match(/(\d+)/); return m ? +m[1] : 99; };
+      const notWide = cams.filter((d) => !/wide|ultra|gran/i.test(d.label)).sort((a, b) => num(a) - num(b));
+      const main = notWide[0];
+      const cur = stream.getVideoTracks()[0];
+      if (main && cur && cur.getSettings().deviceId !== main.deviceId) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: main.deviceId }, ...base } });
+      }
+      const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      if (caps.zoom && caps.zoom.min < 1 && caps.zoom.max >= 1) await tr.applyConstraints({ advanced: [{ zoom: 1 }] });
+    } catch (e) { console.warn('camara principal', e); }
     video.srcObject = stream; await video.play().catch(() => {});
     S.camReady = true; return true;
   } catch (e) {
@@ -325,13 +343,19 @@ async function loadDetector() {
     return true;
   } catch (e) { console.warn('detector', e); detectorErr = 'No se pudo cargar el detector de personas'; return false; }
 }
-let lastDet = 0;
+let lastDet = 0, detCanvas = null, detCtx = null;
 function detect(now) {
   if (!detector || video.readyState < 2 || now - lastDet < 140) return;
   lastDet = now;
   try {
-    const r = detector.detectForVideo(video, now);
-    S.persons = (r.detections || []).map((d) => d.boundingBox);
+    // Analizar una copia chica de la imagen: mucho más liviano para el celular
+    const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return;
+    const w = 320, h = Math.round((vh / vw) * w), k = vw / w;
+    if (!detCanvas) { detCanvas = document.createElement('canvas'); detCtx = detCanvas.getContext('2d', { willReadFrequently: false }); }
+    if (detCanvas.width !== w || detCanvas.height !== h) { detCanvas.width = w; detCanvas.height = h; }
+    detCtx.drawImage(video, 0, 0, w, h);
+    const r = detector.detectForVideo(detCanvas, now);
+    S.persons = (r.detections || []).map((d) => { const b = d.boundingBox; return { originX: b.originX * k, originY: b.originY * k, width: b.width * k, height: b.height * k }; });
   } catch (e) {}
 }
 
@@ -581,7 +605,7 @@ function fire(e) {
   if (S.reloading) return;
   if (S.ammo <= 0) { sfx.empty(); setMsg('Sin energía: recargá', 1000); reload(); return; }
   S.lastShot = now; S.ammo--; S.shots++; muzzleUntil = now + 80; sfx.shot(); vib(25);
-  restartAnim($('gunWrap'), 'kick'); const mz = $('muzzle'); mz.classList.add('on'); setTimeout(() => mz.classList.remove('on'), 70);
+  restartAnim($('gunWrap'), 'kick'); const mz = $('muzzle'); mz.classList.add('on'); setTimeout(() => mz.classList.remove('on'), 80);
   findTarget();
   if (S.target) {
     S.hits++; hitMarkUntil = now + 220; setTimeout(sfx.hit, 40);
